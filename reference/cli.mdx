@@ -402,7 +402,7 @@ omnigent config unset --global default_agent
 
 ## omnigent sandbox
 
-Manage cloud sandboxes (Modal, Daytona). Available when at least one sandbox provider is installed.
+Run an Omnigent host inside a remote cloud sandbox. Available when at least one sandbox provider extra is installed (`pip install 'omnigent[modal]'` or `pip install 'omnigent[daytona]'`).
 
 ```bash
 omnigent sandbox SUBCOMMAND [OPTIONS]
@@ -410,27 +410,23 @@ omnigent sandbox SUBCOMMAND [OPTIONS]
 
 ### omnigent sandbox create
 
-Provision a new cloud sandbox.
+Provision a new cloud sandbox and bootstrap Omnigent into it.
 
 ```bash
 omnigent sandbox create --provider PROVIDER [OPTIONS]
 ```
 
-### omnigent sandbox list
+### omnigent sandbox connect
 
-List running cloud sandboxes.
-
-```bash
-omnigent sandbox list --provider PROVIDER
-```
-
-### omnigent sandbox stop
-
-Stop a cloud sandbox.
+Register an existing sandbox as a host with your server (runs `omnigent host` inside the sandbox).
 
 ```bash
-omnigent sandbox stop --provider PROVIDER --sandbox-id ID
+omnigent sandbox connect --provider PROVIDER --sandbox-id ID --server URL
 ```
+
+<Note>
+For provider-side sandbox lifecycle management (list, status, delete, start, stop), use the provider's own CLI directly — for example `modal sandbox list`.
+</Note>
 
 ---
 

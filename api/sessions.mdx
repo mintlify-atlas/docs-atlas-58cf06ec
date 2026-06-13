@@ -1,7 +1,7 @@
 ---
 title: "Sessions API: Create, List, Fork, and Manage Sessions"
 sidebarTitle: "Sessions"
-description: "REST endpoints for Omnigent sessions — create, list, get, fork, compact, interrupt, and stream events via Server-Sent Events."
+description: "REST endpoints for Omnigent sessions — create, list, get, update, fork, compact, interrupt, and subscribe to real-time events via Server-Sent Events."
 ---
 
 Sessions are the core resource in the Omnigent API. Each session represents a live agent conversation with its own message history, sub-agent children, file resources, terminals, and code environments. Sessions are bound to an agent spec (which determines the harness, model, and available tools) and to a runner (a Python subprocess that executes the LLM loop). You interact with a session by posting events and subscribing to its SSE stream.

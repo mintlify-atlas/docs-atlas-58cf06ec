@@ -1,7 +1,7 @@
 ---
-title: "Omnigent REST API Overview and Python SDK"
+title: "Omnigent REST API: Overview and Python SDK Quick Start"
 sidebarTitle: "Overview"
-description: "The Omnigent API is a REST + SSE API for managing sessions, hosts, runners, and resources. The Python SDK provides an async client with typed models."
+description: "The Omnigent API is a REST + SSE API for managing sessions, hosts, runners, and resources. The Python SDK wraps it with typed async methods."
 ---
 
 Omnigent exposes a REST API under the `/v1/` base path and a Server-Sent Events stream for real-time session output. Every resource — sessions, hosts, runners, policies, files, and terminals — is reachable through standard HTTP verbs. The Python client SDK (`omnigent-client`) wraps these endpoints with fully typed async methods, automatic SSE reconnection, and streaming helpers so you can build integrations without hand-rolling HTTP logic.
@@ -47,7 +47,7 @@ Pass a Bearer token when authentication is enabled:
 ```python
 async with OmnigentClient(
     base_url="http://localhost:6767",
-    token="eyJhbGciOiJIUzI1NiIs...",
+    headers={"Authorization": "Bearer eyJhbGciOiJIUzI1NiIs..."},
 ) as client:
     ...
 ```

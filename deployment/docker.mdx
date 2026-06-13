@@ -1,5 +1,5 @@
 ---
-title: "Run Omnigent on Docker Compose or Any Docker Host"
+title: "Self-Host Omnigent with Docker Compose on Any Machine"
 sidebarTitle: "Docker"
 description: "Deploy Omnigent with docker compose up on a VPS, home server, or local machine. Covers the .env setup, Postgres, and connecting runners."
 ---
@@ -27,7 +27,7 @@ Docker Compose is the most flexible deployment target — it runs on any host wh
     ./bootstrap.sh
     ```
 
-    `bootstrap.sh` is idempotent — re-running it leaves already-set secrets alone. It mints a random `POSTGRES_PASSWORD` and an `OMNIGENT_ACCOUNTS_COOKIE_SECRET` into `.env`. If you prefer to manage `.env` yourself, copy the example instead:
+    `bootstrap.sh` is idempotent — re-running it leaves already-set secrets alone. It mints three random secrets into `.env`: `POSTGRES_PASSWORD`, `OMNIGENT_ACCOUNTS_COOKIE_SECRET`, and `OMNIGENT_OIDC_COOKIE_SECRET` (pre-minted so switching to OIDC later is a one-line edit). If you prefer to manage `.env` yourself, copy the example instead:
 
     ```bash
     cp .env.example .env

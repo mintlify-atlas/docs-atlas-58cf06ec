@@ -1,7 +1,7 @@
 ---
-title: "Sessions: The Core Unit of Agent Work in Omnigent"
+title: "Omnigent Sessions: Live Agent Conversations Explained"
 sidebarTitle: "Sessions"
-description: "A session is the live context for one agent conversation — it holds messages, sub-agents, terminals, and files, and can be shared, forked, or continued across devices."
+description: "A session is Omnigent's live context for one agent run. It holds messages, sub-agents, and files, shareable, forkable, and resumable from any device."
 ---
 
 A **session** is the live context for one agent run in Omnigent. It holds the full conversation history — messages, sub-agent invocations, terminal resources, and produced files — and persists on the server database so it can be resumed, shared, or forked from any device. Sessions are identified by a stable `conv_*` ID and are bound to the runner that created them; when a teammate attaches or the web UI connects, they all read from the same live session on the server.
@@ -85,7 +85,7 @@ session.title               # human-readable title (set by agent or user)
 session.items               # committed conversation items (list of dicts)
 session.runner_id           # runner currently bound to this session
 session.last_total_tokens   # token count from the most recent completed task
-session.pending_elicitations_count  # approval prompts waiting for you
+session.last_task_error     # error details if the most recent task failed
 ```
 
 ## Attaching to a Session
@@ -130,7 +130,7 @@ async for event in client.sessions.stream("conv_abc123"):
     print(event)
 ```
 
-For the higher-level `Session` helper (the `client.session(agent)` API), use `session.query()` which buffers the stream into a convenient result or chunk iterator:
+For the higher-level `Session` helper (the `client.session(model=...)` API), use `session.query()` which buffers the stream into a convenient result or chunk iterator:
 
 ```python
 from omnigent_client import OmnigentClient
@@ -138,8 +138,8 @@ import asyncio
 
 async def main():
     async with OmnigentClient(base_url="http://localhost:6767") as client:
-        session = await client.sessions.create(agent="claude")
-        async for chunk in session.query("Summarize the current directory"):
+        session = client.session(model="claude")
+        async for chunk in await session.query("Summarize the current directory", stream=True):
             print(chunk, end="", flush=True)
 
 asyncio.run(main())

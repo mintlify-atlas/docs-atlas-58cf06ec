@@ -1,5 +1,5 @@
 ---
-title: "Authentication Modes for Omnigent Server"
+title: "Omnigent Server Authentication: Accounts, OIDC, Header"
 sidebarTitle: "Auth"
 description: "Configure Omnigent's built-in accounts, OIDC SSO (Google, GitHub, Okta, Microsoft), or header-proxy auth. Manage users and invites from the admin panel."
 ---
@@ -117,8 +117,8 @@ allowed_domains: [yourcompany.com]
 **Migrating from accounts to OIDC.** If you already have a team on built-in accounts and want to switch, remap identities first so admin rights and sessions carry over:
 
 ```bash
-omnigent accounts migrate-to-oidc <DB_URL> --domain example.com           # dry run
-omnigent accounts migrate-to-oidc <DB_URL> --domain example.com --commit  # apply
+omnigent debug migrate-accounts-to-oidc <DB_URL> --domain example.com           # dry run
+omnigent debug migrate-accounts-to-oidc <DB_URL> --domain example.com --commit  # apply
 ```
 
 Then add your email to the `admins:` list in config and set `OMNIGENT_AUTH_PROVIDER=oidc`.

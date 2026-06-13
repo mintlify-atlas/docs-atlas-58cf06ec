@@ -93,6 +93,7 @@ Omnigent's core install includes the Claude Code and OpenAI Agents harnesses. Th
 | `tracing` | `mlflow>=3,<4` | Enabling MLflow tracing for agent runs (disabled by default; the server degrades gracefully without it) |
 | `bedrock` | `boto3>=1.30,<2`, `botocore>=1.30,<2` | Routing model calls through AWS Bedrock |
 | `vertex` | `google-auth>=2.0,<3` | Routing model calls through Google Vertex AI |
+| `all` | `databricks-sdk>=0.56.0,<1` | CI and dev installs that need the Databricks SDK alongside the default packages; also used by deploy tooling and Databricks MCP servers |
 
 Install one or more extras by appending them in brackets:
 

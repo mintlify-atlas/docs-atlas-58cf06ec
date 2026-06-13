@@ -24,9 +24,8 @@ Variables that control server daemon behavior. Set these when running `omnigent 
 | `OMNIGENT_LOCAL_SINGLE_USER` | (auto-set) | Set to `1` automatically for loopback-bound servers in header mode; prevents 401s on headerless local traffic. Typically not set manually. |
 | `DATABASE_URL` | `sqlite:///<data-dir>/chat.db` | SQLAlchemy database URL. Supports `sqlite:///` and `postgresql://`/`postgres://`. |
 | `OMNIGENT_DATABASE_URI` | (same as `DATABASE_URL`) | Alternative name for the database URI recognized by the daemon's environment allowlist. |
-| `SECRET_KEY` | — | Application secret key. Used internally; typically superseded by `OMNIGENT_ACCOUNTS_COOKIE_SECRET` for the accounts flow. |
-| `OMNIGENT_CONFIG_HOME` | `~/.omnigent` | Override the user-level config home directory. Tests and CI use this to isolate per-invocation config from the developer's real `~/.omnigent`. |
-| `OMNIGENT_DATA_DIR` | `~/.omnigent` | Override the per-user state directory (config, pidfiles, logs, session state). When set, migration of legacy state directories is skipped. |
+| `OMNIGENT_CONFIG_HOME` | `~/.omnigent` | Override the user-level config home directory. Tests and CI use this to isolate per-invocation config from the developer's real `~/.omnigent`. Not typically needed in production. |
+| `OMNIGENT_DATA_DIR` | `~/.omnigent` | Override the per-user state directory (config, pidfiles, logs, session state). Used internally for test isolation and git-worktree scenarios; not typically set manually in production. |
 | `OMNIGENT_CONFIG` | `<data_dir>/config.yaml` | Path to the server's YAML config file (admins, allowed\_domains, policy\_modules, artifact\_location, etc.). |
 | `OMNIGENT_SERVER_SHUTDOWN_TIMEOUT_S` | `30` | Seconds Uvicorn waits for active WebSocket / SSE connections to drain after `SIGTERM` before force-closing them. |
 | `OMNIGENT_RUNNER_TUNNEL_TOKEN` | — | Pre-shared token that binds a specific runner's tunnel at server startup. Used by the daemon's local-server spawn path; typically not set manually. |
@@ -79,8 +78,10 @@ Passed through to harness SDKs. The CLI stores these in the OS keychain via `omn
 | `ANTHROPIC_API_KEY` | Anthropic API key for Claude SDK and Claude-native harnesses. |
 | `ANTHROPIC_AUTH_TOKEN` | Alternative bearer token for Anthropic API access. |
 | `ANTHROPIC_BASE_URL` | Override the Anthropic API base URL (e.g. for a gateway proxy). |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Long-lived OAuth token for Claude Code (from `claude setup-token`). Used when authenticating via a Claude subscription instead of an API key. |
 | `OPENAI_API_KEY` | OpenAI API key for the OpenAI Agents and Codex harnesses. |
 | `OPENAI_BASE_URL` | Override the OpenAI API base URL (e.g. for an OpenAI-compatible gateway). |
+| `CODEX_ACCESS_TOKEN` | Codex access token for ChatGPT Business/Enterprise plan users. |
 | `OPENAI_ORG_ID` / `OPENAI_ORGANIZATION` | OpenAI organization ID. |
 | `COHERE_API_KEY` | Cohere API key. |
 | `DEEPSEEK_API_KEY` | DeepSeek API key. |
@@ -160,4 +161,5 @@ These variables are used internally by the CLI and daemon process management. Th
 | Variable | Description |
 |---|---|
 | `OMNIGENT_CLAUDE_STARTUP_PROFILE` | Set to `1` to print Claude startup timing marks to stderr. Equivalent to `omnigent claude --profile-startup`. |
+| `OMNIGENT_RUNNER_ENV_PASSTHROUGH` | Comma-separated list of extra environment variable names the host should forward to runner subprocesses, e.g. `NAME1,NAME2`. Useful for gateway credentials or custom vars beyond the standard set when using managed sandboxes. |
 | `RUNNER_SERVER_URL` | Server URL injected into runner subprocess environments by the CLI. |

@@ -272,6 +272,12 @@ Every SSE frame carries a `type` discriminator field. The full union is the `Ser
   Key field: `elicitation_id`.
 </ResponseField>
 
+<ResponseField name="response.client_task.cancel" type="object">
+  Server-to-client notification that an async client-tool task was cancelled mid-flight (via direct cancel or parent-cancel propagation). The SDK should cancel the matching local task.
+
+  Key fields: `task_id` (the server-issued client-tool task id), `call_id` (the synthesized function-call id, or `null` on legacy emissions).
+</ResponseField>
+
 ---
 
 ## Python SDK Streaming

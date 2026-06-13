@@ -234,9 +234,13 @@ policies:
         - myorg/frontend
         - myorg/backend
       write_branches:
-        - "feature/*"
-        - "fix/*"
+        - main
+        - develop
 ```
+
+<Note>
+Branch names are matched exactly (git branch names are case-sensitive). Glob patterns are not supported — list each branch you want to allow individually.
+</Note>
 
 ---
 
@@ -446,35 +450,40 @@ policies:
 
 ## Risk score
 
-Module: `omnigent.policies.builtins.safety`
+Module: `omnigent.policies.builtins.risk_score`
 
 ### risk_score_policy
 
 **Kind:** factory — requires `factory_params`.
 
-Accrues a per-session risk score from tool calls and sensitive data labels. Escalates guarded tools to ASK or DENY once the score exceeds a threshold.
+Accrues a per-session risk score from tool calls and sensitive data labels. Escalates guarded tools to ASK or DENY once the score exceeds a threshold. The running score persists across turns via `session_state`. Tool matching is MCP-agnostic: a configured tool name matches any raw name that ends with `"__" + name`, so `"gmail_message_send"` matches `"mcp__google__gmail_message_send"` and `"google__gmail_message_send"` without extra configuration.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `threshold` | integer | `50` | Score at which guarded tools escalate. |
-| `tool_points` | object | `{}` | Tool name to points mapping, e.g. `{"web_search": 10}`. |
-| `sensitive_labels` | object | `{}` | Data-classification label to points, e.g. `{"Highly Confidential": 30}`. |
-| `guarded_tools` | list of strings | `[]` | Tools gated once the score reaches the threshold. |
-| `escalate_action` | string | `ASK` | Verdict for guarded tools over the threshold: `ASK` or `DENY`. |
-| `initial_scores_by_actor` | object | `{}` | Actor email to starting score offset. |
-| `state_key` | string | `risk_score` | Session state key for the running score. |
+| `threshold` | integer | `50` | Score at/above which `guarded_tools` escalate. |
+| `tool_points` | object | `null` | Tool name → points added on each call, e.g. `{"web_search": 10, "fetch": 5}`. `null` means no per-call scoring. |
+| `sensitive_labels` | object | `null` | Data-classification label → points added when a `tool_result` carries that label (case-insensitive), e.g. `{"Highly Confidential": 30}`. `null` means no label-based scoring. |
+| `guarded_tools` | list of strings | `null` | Tool names gated once the score reaches `threshold`. `null` means nothing is gated (pure scorer). |
+| `escalate_action` | string | `ASK` | Verdict for guarded tools over the threshold: `ASK` (human approval) or `DENY` (hard block). |
+| `initial_scores_by_actor` | object | `null` | `context.actor.run_as` email → starting score offset, e.g. `{"contractor@example.com": 40}`. `null` means no per-actor offset. |
+| `state_key` | string | `risk_score` | `session_state` key holding the running score. |
+| `label_keys` | list of strings | (builtin defaults) | Result-payload keys inspected for a classification label. `null` uses the defaults: `label_classification`, `classification`, `sensitivity`, `sensitivity_label`, `dlp_label`. |
+| `reason` | string | `Elevated session risk.` | Human-readable prefix on ASK/DENY escalations. |
 
 ```yaml
 policies:
   risk_gate:
     type: function
-    handler: omnigent.policies.builtins.safety.risk_score_policy
+    handler: omnigent.policies.builtins.risk_score.risk_score_policy
     factory_params:
       threshold: 50
       tool_points:
         web_search: 10
         sys_os_shell: 20
+      sensitive_labels:
+        "Highly Confidential": 30
       guarded_tools:
         - sys_os_shell
+        - gmail_message_send
       escalate_action: ASK
 ```

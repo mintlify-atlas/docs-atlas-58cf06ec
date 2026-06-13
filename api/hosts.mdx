@@ -1,7 +1,7 @@
 ---
-title: "Hosts API: Register and Manage Execution Machines"
+title: "Hosts API: Register and Browse Remote Execution Machines"
 sidebarTitle: "Hosts"
-description: "REST endpoints for Omnigent hosts — the machines that run agent sessions. Register, list, get filesystem access, and launch runners on registered hosts."
+description: "REST endpoints for Omnigent hosts — the machines that run agent sessions. Register, list, browse the filesystem, and launch runners on registered hosts."
 ---
 
 A host is a registered machine that can run agent sessions. When a session is created with a `host_id`, the Omnigent server routes it to that specific host. The host daemon (`omnigent host`) keeps a WebSocket tunnel open to the server and listens for launch commands. Hosts expose their filesystem to the server's directory picker, letting users select a workspace before a session starts.
