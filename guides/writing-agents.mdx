@@ -1,0 +1,262 @@
+---
+title: "Writing Agents: Define Any Agent in a YAML File"
+sidebarTitle: "Writing Agents"
+description: "Author a complete Omnigent agent in YAML — set the system prompt, choose a harness, attach tools (MCP, Python functions, sub-agents), and define policies."
+---
+
+Every Omnigent agent is a short YAML file that describes its harness and model, system prompt, tools, optional sub-agents, and policies. You can write the file by hand or generate it by asking any agent in chat — describe the agent you want and it authors the file for you. Once you have a file, run it with a single command.
+
+## Minimal agent
+
+The minimal spec declares a name, a prompt, and an executor with a harness. Everything else is optional.
+
+```yaml
+name: hello_agent
+prompt: |
+  You are a concise assistant. Answer directly and ask a follow-up question when
+  the request is ambiguous.
+
+executor:
+  harness: claude-sdk
+  model: databricks-claude-sonnet-4-6
+  auth:
+    type: databricks
+    profile: oss
+```
+
+## Choosing a harness
+
+Set `executor.harness` to one of the supported harnesses. CLI flags `--harness` and `--model` can override or supply missing values at run time.
+
+| Harness | Description |
+|---|---|
+| `claude-sdk` | Claude Agent SDK — Omnigent's managed Claude harness |
+| `openai-agents` | OpenAI Agents SDK — for GPT and compatible models |
+| `codex` | Codex CLI in SDK (relay) mode |
+| `pi` | Pi harness — read-only/explore specialist, supports any gateway model |
+| `claude-native` | Wraps the `claude` CLI directly via tmux |
+| `codex-native` | Wraps the `codex` CLI directly via tmux |
+
+<Tip>
+  Native harnesses (`claude-native`, `codex-native`) wrap the real CLI in a tmux
+  session that you can attach to and watch in real time. SDK harnesses run headless
+  and relay tool calls through Omnigent.
+</Tip>
+
+## Writing the system prompt
+
+<Tabs>
+  <Tab title="Inline prompt">
+    Use `prompt` for a short prompt written directly in the YAML:
+
+    ```yaml
+    prompt: |
+      You are a helpful data analyst. Use only the tools you have been given.
+    ```
+  </Tab>
+  <Tab title="Instructions file">
+    Use `instructions` to load a prompt from a file. Relative paths are resolved
+    from the YAML file's directory.
+
+    ```yaml
+    instructions: AGENTS.md
+    ```
+
+    If `instructions` is set, it takes precedence over `prompt`. This is useful
+    for long prompts shared with other tooling such as the `claude` CLI.
+  </Tab>
+</Tabs>
+
+## Adding tools
+
+Tools are declared under a top-level `tools` key, keyed by name.
+
+### MCP server tools
+
+Point at a local MCP server process or a remote URL:
+
+<Tabs>
+  <Tab title="Local process">
+    ```yaml
+    tools:
+      github:
+        type: mcp
+        command: uv
+        args:
+          - run
+          - python
+          - -m
+          - my_package.github_mcp
+        tools:
+          - search_issues
+          - get_pull_request
+    ```
+  </Tab>
+  <Tab title="Remote URL">
+    ```yaml
+    tools:
+      docs:
+        type: mcp
+        url: https://example.com/mcp
+        headers:
+          Authorization: Bearer ${TOKEN}
+    ```
+  </Tab>
+</Tabs>
+
+### Python function tools
+
+Point at any importable Python callable. Omnigent generates the JSON schema from the function signature, or you can declare it manually:
+
+```yaml
+tools:
+  summarize_file:
+    type: function
+    description: Summarize a local text file.
+    callable: my_package.tools.summarize_file
+    parameters:
+      type: object
+      properties:
+        path:
+          type: string
+      required: [path]
+```
+
+For client-provided tools, use `runtime: client` and omit `callable`.
+
+### Sub-agent tools
+
+Embed a full agent as a tool. A supervisor can delegate tasks to it via `sys_session_send`:
+
+```yaml
+tools:
+  reviewer:
+    type: agent
+    description: Review proposed code changes.
+    prompt: |
+      You are a careful code reviewer. Focus on correctness, tests, security,
+      and maintainability.
+    executor:
+      harness: claude-sdk
+      model: databricks-claude-sonnet-4-6
+    os_env: inherit
+    pass_history: true
+    max_sessions: 2
+```
+
+Use `tools.<name>: inherit` to inherit a tool from a parent agent, or `tools.<name>: self` for a sub-agent that clones the parent spec.
+
+## Local OS access
+
+Declare `os_env` when the agent needs to read files, write files, or run shell commands. Omit `sandbox.type` to let Omnigent pick the platform default (`linux_bwrap` on Linux, `darwin_seatbelt` on macOS):
+
+```yaml
+os_env:
+  type: caller_process
+  cwd: .
+  sandbox:
+    type: linux_bwrap
+    write_paths:
+      - .
+    allow_network: true
+```
+
+For trusted local development you can disable sandboxing entirely:
+
+```yaml
+os_env:
+  type: caller_process
+  cwd: .
+  sandbox:
+    type: none
+```
+
+<Warning>
+  Prefer the narrowest filesystem and network access that supports the task.
+  Do not pass secrets through the environment unless a tool genuinely needs them.
+</Warning>
+
+## Policies in the agent spec
+
+Policies are declared under a top-level `policies` key and evaluated in declaration order for every action the agent takes. They apply to every session that uses this agent spec:
+
+```yaml
+policies:
+  approve_shell:
+    type: function
+    handler: omnigent.policies.builtins.safety.ask_on_os_tools   # ask before shell / file writes
+  cap_calls:
+    type: function
+    handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    factory_params:
+      limit: 50                    # cap how many tools one session can call
+  budget:
+    type: function
+    handler: omnigent.policies.builtins.cost.cost_budget
+    factory_params:
+      max_cost_usd: 5.00           # hard spend cap...
+      ask_thresholds_usd: [3.00]   # ...with a soft warning on the way
+```
+
+See the [Policies guide](/guides/policies) for the full catalog and trust model.
+
+## Running the agent
+
+```bash
+omnigent run path/to/agent.yaml
+```
+
+Override the harness or model at run time without editing the file:
+
+```bash
+omnigent run path/to/agent.yaml --harness openai-agents
+omnigent run path/to/agent.yaml --harness claude-sdk --model claude-opus-4-8
+```
+
+You can also pass a prompt directly for non-interactive runs:
+
+```bash
+omnigent run path/to/agent.yaml -p "Say hello"
+```
+
+## Example agents
+
+Two example agents ship in the Omnigent repository and make excellent starting points.
+
+<Accordion title="🐙 Polly — multi-agent coding orchestrator">
+  Polly is a tech lead that writes no code herself. She plans, delegates all
+  coding work to Claude Code, Codex, or Pi sub-agents running in parallel git
+  worktrees, then routes each diff to a reviewer from a different vendor.
+
+  ```bash
+  omnigent run examples/polly/
+  ```
+</Accordion>
+
+<Accordion title="🟠🔵 Debby — two-headed brainstorming partner">
+  Debby sends every question to both a Claude sub-agent and a GPT sub-agent and
+  displays the answers side by side. Type `/debate` to have them critique each
+  other before converging. Requires both a Claude and an OpenAI credential.
+
+  ```bash
+  omnigent run examples/debby/
+  ```
+</Accordion>
+
+Run either example on a different harness with `--harness`. Sub-agents keep their own harness declarations:
+
+```bash
+omnigent run examples/polly/ --harness pi
+omnigent run examples/debby/ --harness openai-agents
+```
+
+<CardGroup cols={2}>
+  <Card title="Full Agent YAML spec" icon="file-code" href="/reference/agent-yaml">
+    Complete reference for every field in the agent YAML: executor, tools,
+    terminals, os\_env, policies, and more.
+  </Card>
+  <Card title="Policies guide" icon="shield-halved" href="/guides/policies">
+    Declare guardrails that allow, deny, or ask before any agent action — at the
+    server, spec, or session level.
+  </Card>
+</CardGroup>

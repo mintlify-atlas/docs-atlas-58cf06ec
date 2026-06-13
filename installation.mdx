@@ -1,0 +1,141 @@
+---
+title: "Installing Omnigent: All Methods and Prerequisites"
+sidebarTitle: "Installation"
+description: "Install Omnigent via the one-line install script, uv, pip, or Homebrew. Covers Python 3.12+ prerequisites, Node.js for harnesses, and optional extras."
+---
+
+Omnigent ships as a standard Python package with two CLI entry points — `omnigent` and the short alias `omni` — and a set of optional extras for cloud sandboxes, tracing, and model providers. This page covers every supported install method, the prerequisites each one needs, and how to verify and upgrade your install.
+
+<Warning>
+  Both `omnigent` and `omni` are installed on your PATH and resolve to the **same** entry point (`omnigent.cli:main`). There is no functional difference between them — they are interchangeable aliases. Do not install both packages separately; a single `pip install omnigent` (or equivalent) provides both names.
+</Warning>
+
+## Prerequisites
+
+Before installing, make sure the following are available on your system:
+
+- **Python 3.12 or newer** — Omnigent requires Python 3.12+. Check with `python3 --version`.
+- **`uv`** *(required)* — Omnigent's install script and recommended install path use `uv`. Install it from [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/) if it isn't already present; the one-line install script offers to do this for you.
+- **`git`** *(required)* — used for cloning agent repositories and the examples.
+- **Node.js 22 LTS or newer with `npm`** *(for Claude Code, Codex, and Pi harnesses)* — `omnigent run` installs the harness CLI you pick on first use. See [docs.npmjs.com](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm).
+- **`tmux`** *(for native wrappers)* — required by the `omnigent claude` and `omnigent codex` terminal wrappers. Install with `brew install tmux` (macOS) or `apt install tmux` (Debian/Ubuntu). The one-line install script offers to install it for you.
+
+## Install Methods
+
+<Tabs>
+  <Tab title="Install script">
+    The recommended path for most users. One command installs Omnigent and everything it needs, including `uv` and `tmux` if they are missing:
+
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh
+    ```
+
+    The script is idempotent — running it again upgrades Omnigent to the latest release.
+  </Tab>
+  <Tab title="uv">
+    If you already have `uv` installed, you can install Omnigent as a uv tool directly:
+
+    ```bash
+    uv tool install omnigent
+    ```
+
+    To install with optional extras (for example, Modal sandbox support):
+
+    ```bash
+    uv tool install "omnigent[modal]"
+    ```
+
+    To install straight from the repository (latest main):
+
+    ```bash
+    uv tool install -q --python 3.12 git+https://github.com/omnigent-ai/omnigent.git
+    ```
+  </Tab>
+  <Tab title="pip">
+    Install into your active Python environment with pip:
+
+    ```bash
+    pip install "omnigent"
+    ```
+
+    To include optional extras:
+
+    ```bash
+    pip install "omnigent[tracing,modal]"
+    ```
+
+    Using a virtual environment is strongly recommended to avoid dependency conflicts with other tools.
+  </Tab>
+  <Tab title="Homebrew">
+    Install via the Omnigent Homebrew tap:
+
+    ```bash
+    brew install omnigent-ai/tap/omnigent
+    ```
+
+    Upgrade to the latest release with:
+
+    ```bash
+    brew upgrade omnigent-ai/tap/omnigent
+    ```
+  </Tab>
+</Tabs>
+
+## Optional Extras
+
+Omnigent's core install includes the Claude Code and OpenAI Agents harnesses. The following extras are opt-in and only needed for specific providers or features:
+
+| Extra | Package(s) | When to use |
+|---|---|---|
+| `databricks` | `databricks-sdk`, `databricks-mcp`, `mlflow`, `psycopg[binary]`, `opentelemetry-distro` | Using a Databricks workspace as your model provider or running managed Databricks deployments |
+| `modal` | `modal>=1.0,<2` | Launching agent sessions in disposable [Modal](https://modal.com) cloud sandboxes |
+| `daytona` | `daytona>=0.180,<1` | Launching agent sessions in [Daytona](https://www.daytona.io) cloud sandboxes |
+| `tracing` | `mlflow>=3,<4` | Enabling MLflow tracing for agent runs (disabled by default; the server degrades gracefully without it) |
+| `bedrock` | `boto3>=1.30,<2`, `botocore>=1.30,<2` | Routing model calls through AWS Bedrock |
+| `vertex` | `google-auth>=2.0,<3` | Routing model calls through Google Vertex AI |
+
+Install one or more extras by appending them in brackets:
+
+```bash
+uv tool install "omnigent[modal,tracing]"
+# or
+pip install "omnigent[databricks,bedrock]"
+```
+
+## Verify the Install
+
+After installation, confirm both CLI names are available and show the same version:
+
+```bash
+omnigent --version
+omni --version
+```
+
+Both commands should print the same version string. If either is not found, make sure the directory printed by `uv tool dir` (typically `~/.local/bin`) is on your `PATH`.
+
+## Upgrading
+
+<Tabs>
+  <Tab title="uv">
+    ```bash
+    uv tool upgrade omnigent
+    ```
+  </Tab>
+  <Tab title="pip">
+    ```bash
+    pip install --upgrade "omnigent"
+    ```
+  </Tab>
+  <Tab title="Install script">
+    Re-run the install script — it is idempotent and will upgrade to the latest release:
+
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh
+    ```
+  </Tab>
+  <Tab title="Homebrew">
+    ```bash
+    brew upgrade omnigent-ai/tap/omnigent
+    ```
+  </Tab>
+</Tabs>

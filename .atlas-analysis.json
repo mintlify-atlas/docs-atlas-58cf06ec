@@ -1,0 +1,144 @@
+{
+  "projectType": "framework",
+  "projectName": "Omnigent",
+  "projectDescription": "A meta-harness and declarative runtime framework for AI agents that provides a unified layer over Claude Code, Codex, Pi, and custom agents with policies, sandboxing, and real-time collaboration.",
+  "theme": "luma",
+  "primaryColor": "#040404",
+  "lightColor": "#f03898",
+  "darkColor": "#357a67",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/harnesses",
+              "concepts/sessions"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/writing-agents",
+              "guides/policies",
+              "guides/collaboration",
+              "guides/cloud-sandboxes",
+              "guides/model-setup"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/overview",
+              "deployment/docker",
+              "deployment/render-railway",
+              "deployment/fly-modal",
+              "deployment/auth"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/agent-yaml",
+              "reference/cli",
+              "reference/builtin-policies",
+              "reference/environment-variables"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Sessions",
+            "pages": [
+              "api/sessions",
+              "api/session-events",
+              "api/session-policies"
+            ]
+          },
+          {
+            "group": "Hosts & Runners",
+            "pages": [
+              "api/hosts",
+              "api/runners"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "api/resources",
+              "api/agents-policies-registry"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Unified harness layer over Claude Code, Codex, Pi, and custom agents — swap or combine without rewriting",
+    "Declarative agent authoring via YAML: prompt, tools, sub-agents, and policies in one file",
+    "Policy engine with three trust levels (server-wide, agent spec, session) — ALLOW / DENY / ASK verdicts",
+    "Sandbox isolation via linux_bwrap (Linux) and darwin_seatbelt (macOS) with configurable filesystem and network rules",
+    "Real-time multi-user collaboration: share, co-drive, or fork live sessions",
+    "Cloud sandbox execution on Modal and Daytona — no laptop required",
+    "Flexible model routing: API keys, Claude/ChatGPT subscriptions, OpenAI-compatible gateways, and Databricks",
+    "Built-in web UI (mobile-friendly) and optional macOS desktop app with OS notifications",
+    "Python client SDK (omnigent-client) for programmatic session management and streaming",
+    "First-class REST + SSE API with OpenAPI spec for every session operation"
+  ],
+  "publicApiSurface": [
+    "omnigent / omni (CLI entry points)",
+    "omnigent run <agent.yaml>",
+    "omnigent claude / omnigent codex",
+    "omnigent server start / stop / status",
+    "omnigent host",
+    "omnigent attach <session_id>",
+    "omnigent setup",
+    "omnigent login <url>",
+    "omnigent sandbox create --provider modal|daytona",
+    "omnigent run --fork <session_id>",
+    "OmnigentClient (Python SDK)",
+    "SessionsNamespace.create / list / stream / fork / interrupt / compact",
+    "Session.send / query / cancel / reset",
+    "GET /v1/sessions",
+    "POST /v1/sessions",
+    "GET /v1/sessions/{session_id}",
+    "POST /v1/sessions/{session_id}/comments/send",
+    "GET /v1/sessions/{session_id}/stream (SSE)",
+    "GET /v1/sessions/{session_id}/policies",
+    "POST /v1/sessions/{session_id}/policies",
+    "GET /v1/policy-registry",
+    "GET /v1/hosts",
+    "POST /v1/hosts",
+    "GET /v1/runners",
+    "POST /v1/sessions/{source_id}/fork",
+    "omnigent.policies.builtins.safety.max_tool_calls_per_session",
+    "omnigent.policies.builtins.safety.ask_on_os_tools",
+    "omnigent.policies.builtins.safety.block_skills",
+    "omnigent.policies.builtins.safety.enforce_sandbox",
+    "omnigent.policies.builtins.cost.cost_budget",
+    "omnigent.policies.builtins.github.github_policy",
+    "omnigent.policies.builtins.google.gdrive_policy",
+    "omnigent.policies.builtins.cel (CEL inline policy evaluator)"
+  ]
+}

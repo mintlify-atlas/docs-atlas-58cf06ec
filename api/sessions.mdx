@@ -1,0 +1,408 @@
+---
+title: "Sessions API: Create, List, Fork, and Manage Sessions"
+sidebarTitle: "Sessions"
+description: "REST endpoints for Omnigent sessions — create, list, get, fork, compact, interrupt, and stream events via Server-Sent Events."
+---
+
+Sessions are the core resource in the Omnigent API. Each session represents a live agent conversation with its own message history, sub-agent children, file resources, terminals, and code environments. Sessions are bound to an agent spec (which determines the harness, model, and available tools) and to a runner (a Python subprocess that executes the LLM loop). You interact with a session by posting events and subscribing to its SSE stream.
+
+---
+
+## List Sessions
+
+<br />
+
+**`GET /v1/sessions`**
+
+Returns a cursor-paginated list of sessions. Only sessions with an agent binding are included — legacy conversations without an agent are excluded.
+
+**Query parameters:**
+
+<ParamField query="limit" type="integer" default="20">
+  Maximum sessions to return. Range: 1–1000.
+</ParamField>
+
+<ParamField query="after" type="string">
+  Cursor — return sessions whose ID appears after this value in sort order.
+</ParamField>
+
+<ParamField query="before" type="string">
+  Cursor — return sessions before this ID.
+</ParamField>
+
+<ParamField query="agent_id" type="string">
+  Filter to sessions bound to a specific agent, e.g. `"ag_abc123"`.
+</ParamField>
+
+<ParamField query="agent_name" type="string">
+  Filter by bound agent name. Includes session-scoped agents sharing the name.
+</ParamField>
+
+<ParamField query="order" type="string" default="desc">
+  Sort direction. `"desc"` (newest first) or `"asc"` (oldest first).
+</ParamField>
+
+<ParamField query="sort_by" type="string" default="created_at">
+  Column to sort on. `"created_at"` or `"updated_at"`.
+</ParamField>
+
+<ParamField query="search_query" type="string">
+  Case-insensitive substring filter on the session title or conversation content.
+</ParamField>
+
+<ParamField query="include_archived" type="boolean" default="false">
+  When `true`, includes archived sessions alongside active ones.
+</ParamField>
+
+<ParamField query="kind" type="string" default="default">
+  Conversation kind: `"default"` (user-initiated), `"sub_agent"`, or `"any"`.
+</ParamField>
+
+**Response** — `PaginatedList`:
+
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "conv_abc123",
+      "agent_id": "ag_xyz",
+      "status": "idle",
+      "title": "Debug auth flow",
+      "created_at": 1700000000,
+      "updated_at": 1700001000
+    }
+  ],
+  "first_id": "conv_abc123",
+  "last_id": "conv_abc123",
+  "has_more": false
+}
+```
+
+---
+
+## Create Session
+
+<br />
+
+**`POST /v1/sessions`**
+
+Creates a new session. Accepts either JSON (bind to an already-registered agent by ID) or `multipart/form-data` (upload an agent bundle and create in one request).
+
+**JSON request body:**
+
+<ParamField body="agent_id" type="string">
+  Identifier of a registered agent to bind, e.g. `"ag_abc123"`.
+</ParamField>
+
+<ParamField body="title" type="string">
+  Optional human-readable title, e.g. `"debugging auth flow"`.
+</ParamField>
+
+<ParamField body="labels" type="object">
+  Initial guardrails labels, e.g. `{"env": "prod"}`.
+</ParamField>
+
+<ParamField body="reasoning_effort" type="string">
+  Per-session reasoning effort hint: `"none"`, `"low"`, `"medium"`, `"high"`, `"max"`.
+</ParamField>
+
+<ParamField body="host_id" type="string">
+  Optional host to launch the runner on, e.g. `"host_a1b2c3"`.
+</ParamField>
+
+<ParamField body="workspace" type="string">
+  Absolute path on the host to use as the runner's working directory, e.g. `"/Users/alice/projects/api"`.
+</ParamField>
+
+<ParamField body="git" type="object">
+  Optional git worktree options. When set the server creates a worktree for a new branch off `workspace`.
+  <Expandable title="git fields">
+    <ParamField body="branch_name" type="string" required>
+      Name of the new branch to create, e.g. `"feature/login"`.
+    </ParamField>
+    <ParamField body="base_branch" type="string">
+      Base ref to branch from, e.g. `"main"`. Defaults to `HEAD`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+**Response** — `201 Created` with the full session snapshot.
+
+---
+
+## Get Session
+
+<br />
+
+**`GET /v1/sessions/{session_id}`**
+
+Returns the full snapshot of a session, including committed items, status, and resource references.
+
+**Path parameter:** `session_id` — the session/conversation identifier.
+
+**Query parameters:**
+
+<ParamField query="include_items" type="boolean" default="true">
+  When `false`, skips the conversation items read and returns `items: []`. Useful when you load items separately via the paginated items endpoint.
+</ParamField>
+
+<ParamField query="include_liveness" type="boolean" default="true">
+  When `false`, skips runner/host liveness checks and returns those fields as `null`.
+</ParamField>
+
+**Response fields:**
+
+<ResponseField name="id" type="string">
+  Session/conversation identifier, e.g. `"conv_abc123"`.
+</ResponseField>
+
+<ResponseField name="agent_id" type="string">
+  Durable identifier of the bound agent.
+</ResponseField>
+
+<ResponseField name="agent_name" type="string">
+  Human-readable name of the bound agent.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Lifecycle status: `"idle"`, `"running"`, `"waiting"`, or `"failed"`.
+</ResponseField>
+
+<ResponseField name="created_at" type="integer">
+  Unix epoch timestamp of creation.
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Optional human-readable title.
+</ResponseField>
+
+<ResponseField name="labels" type="object">
+  Session-scoped guardrails labels.
+</ResponseField>
+
+<ResponseField name="runner_id" type="string">
+  Runner currently bound to this session, or `null`.
+</ResponseField>
+
+<ResponseField name="runner_online" type="boolean">
+  Whether the runner has an open WebSocket tunnel, or `null` when `include_liveness=false`.
+</ResponseField>
+
+<ResponseField name="items" type="array">
+  Committed conversation items in chronological order. Empty when `include_items=false`.
+</ResponseField>
+
+---
+
+## Update Session
+
+<br />
+
+**`PATCH /v1/sessions/{session_id}`**
+
+Updates mutable session fields. All fields are optional — omitted fields are left unchanged.
+
+<ParamField body="title" type="string">
+  New session title.
+</ParamField>
+
+<ParamField body="runner_id" type="string">
+  Bind or rebind to a registered runner. Last-write-wins.
+</ParamField>
+
+<ParamField body="labels" type="object">
+  Labels to upsert. Merges with existing labels; unmentioned keys are untouched.
+</ParamField>
+
+<ParamField body="reasoning_effort" type="string">
+  Per-session reasoning effort. Use `"default"` to clear back to the agent's setting.
+</ParamField>
+
+<ParamField body="model_override" type="string">
+  Override the agent's configured LLM model, e.g. `"claude-opus-4-7"`. Use `"default"` to clear.
+</ParamField>
+
+<ParamField body="archived" type="boolean">
+  `true` archives (hides from the default listing); `false` unarchives.
+</ParamField>
+
+---
+
+## Delete Session
+
+<br />
+
+**`DELETE /v1/sessions/{session_id}`**
+
+Deletes a session and all associated resources: tasks, runner-side environments and terminals, session files, and the conversation row. Requires owner-level access.
+
+**Query parameter:** `delete_branch` (boolean, default `false`) — when `true` and the session has a server-created git worktree, the host also removes the worktree directory and deletes its branch.
+
+---
+
+## Fork Session
+
+<br />
+
+**`POST /v1/sessions/{source_id}/fork`**
+
+Deep-copies a session's conversation items into a new session. Useful for branching a conversation to try a different approach.
+
+<ParamField body="title" type="string">
+  Title for the forked session. Defaults to `"Fork of <source_title>"`.
+</ParamField>
+
+<ParamField body="agent_id" type="string">
+  Switch the fork to a different built-in agent, e.g. to fork a Claude session into Codex.
+</ParamField>
+
+<ParamField body="up_to_response_id" type="string">
+  Truncation point. When set, only history up to and including this response is copied.
+</ParamField>
+
+**Response** — `201 Created` with the new session snapshot.
+
+---
+
+## Post Event
+
+<br />
+
+**`POST /v1/sessions/{session_id}/events`**
+
+Submits an input event to a session. Dispatches on `type`:
+
+| `type` | Behaviour |
+|---|---|
+| `"message"` | Persists a user message and starts or steers a turn |
+| `"interrupt"` | Cancels the active turn and publishes `session.interrupted` |
+| `"approval"` | Resolves an outstanding elicitation in-band |
+| `"compact"` | Triggers explicit context compaction |
+
+<ParamField body="type" type="string" required>
+  Event discriminator, e.g. `"message"`.
+</ParamField>
+
+<ParamField body="data" type="object">
+  Type-specific payload. For `"message"`: `{"role": "user", "content": [{"type": "input_text", "text": "Hello"}]}`.
+</ParamField>
+
+<ParamField body="model_override" type="string">
+  Optional per-event LLM model override for the resulting turn.
+</ParamField>
+
+**Response** — `202 Accepted`:
+
+```json
+{ "queued": true, "item_id": "item_abc123" }
+```
+
+For control events (`"interrupt"`, `"approval"`): `{ "queued": false }`.
+
+---
+
+## List Conversation Items
+
+<br />
+
+**`GET /v1/sessions/{session_id}/items`**
+
+Lists persisted conversation items with cursor-based pagination.
+
+<ParamField query="limit" type="integer" default="100">
+  Maximum items to return. Range: 1–1000.
+</ParamField>
+
+<ParamField query="after" type="string">
+  Cursor — return items after this item ID.
+</ParamField>
+
+<ParamField query="order" type="string" default="asc">
+  Sort order: `"asc"` (chronological) or `"desc"`.
+</ParamField>
+
+---
+
+## List Child Sessions
+
+<br />
+
+**`GET /v1/sessions/{session_id}/child_sessions`**
+
+Lists sub-agent sessions spawned under this parent session.
+
+<ParamField query="limit" type="integer" default="20">
+  Maximum children to return.
+</ParamField>
+
+<ParamField query="after" type="string">
+  Forward pagination cursor.
+</ParamField>
+
+<ParamField query="order" type="string" default="desc">
+  Sort direction.
+</ParamField>
+
+---
+
+## Switch Agent
+
+<br />
+
+**`POST /v1/sessions/{session_id}/switch-agent`**
+
+Rebinds an existing session to a different agent harness in place. The transcript, files, comments, and workspace are kept; only the agent/harness changes.
+
+<ParamField body="agent_id" type="string" required>
+  Built-in agent to switch to, e.g. `"ag_builtin_codex"`. Must be a built-in agent listed by `GET /v1/agents`.
+</ParamField>
+
+---
+
+## Python SDK
+
+```python
+from omnigent_client import OmnigentClient
+
+async with OmnigentClient(base_url="http://localhost:6767") as client:
+
+    # List sessions
+    sessions = await client.sessions.list()
+
+    # Get a single session snapshot
+    session = await client.sessions.get("conv_abc123")
+
+    # Fork a session
+    fork_data = await client.sessions.fork(
+        "conv_abc123",
+        title="My fork",
+        up_to_response_id="resp_xyz",
+    )
+
+    # Post a user message
+    await client.sessions.post_event(
+        "conv_abc123",
+        {
+            "type": "message",
+            "data": {
+                "role": "user",
+                "content": [{"type": "input_text", "text": "Hello!"}],
+            },
+        },
+    )
+
+    # Interrupt a running turn
+    await client.sessions.interrupt("conv_abc123")
+
+    # Compact conversation history
+    await client.sessions.compact("conv_abc123")
+
+    # Bind a runner
+    updated = await client.sessions.bind_runner(
+        "conv_abc123", runner_id="runner_def456"
+    )
+
+    # List conversation items
+    items = await client.sessions.list_items("conv_abc123")
+```

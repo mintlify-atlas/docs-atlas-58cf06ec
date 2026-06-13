@@ -1,0 +1,131 @@
+---
+title: "Run Agent Sessions in Cloud Sandboxes with Modal or Daytona"
+sidebarTitle: "Cloud Sandboxes"
+description: "Launch disposable Modal or Daytona cloud sandboxes as Omnigent hosts — run agent sessions without keeping your laptop online."
+---
+
+Cloud sandboxes let you run agent sessions in disposable cloud environments — no laptop required. Omnigent supports [Modal](https://modal.com) and [Daytona](https://www.daytona.io) as sandbox providers. You can launch a sandbox manually from the CLI or configure the server to provision one automatically per session.
+
+<Info>
+  Cloud sandboxes run your model API keys inside the sandbox environment. Treat
+  the sandbox environment as you would your laptop — don't inject credentials you
+  wouldn't store on a machine you don't fully control.
+</Info>
+
+## How managed hosts work
+
+When the server is configured with a sandbox provider, it acts as a **managed host**: the server provisions a fresh sandbox for each new session automatically. Users start a session from the web UI or CLI and the sandbox appears as the host — no machine needs to stay online.
+
+You can also create and manage sandboxes manually from the CLI and register them as hosts yourself.
+
+## Modal sandboxes
+
+Modal sandboxes live for at most 24 hours (a platform cap). They are ideal for short-lived or interactive coding sessions.
+
+<Steps>
+  <Step title="Install the Modal extra">
+    ```bash
+    pip install "omnigent[modal]"
+    ```
+  </Step>
+  <Step title="Authenticate with Modal">
+    ```bash
+    modal token new
+    ```
+  </Step>
+  <Step title="Create a sandbox">
+    ```bash
+    omnigent sandbox create --provider modal --server https://your-omnigent-server
+    ```
+
+    The command provisions a new Modal sandbox, ships the Omnigent host into it,
+    and prints the sandbox ID.
+  </Step>
+  <Step title="Register the sandbox as a host">
+    ```bash
+    omnigent sandbox connect --provider modal \
+      --sandbox-id <sandbox_id> \
+      --server https://your-omnigent-server
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  Modal sandboxes have a hard 24-hour lifetime set by the platform. When a
+  sandbox expires, create a fresh one with `omnigent sandbox create --provider modal`.
+</Note>
+
+## Daytona sandboxes
+
+Daytona sandboxes have no hard lifetime cap (idle auto-stop is disabled by the launcher).
+
+<Steps>
+  <Step title="Install the Daytona extra">
+    ```bash
+    pip install "omnigent[daytona]"
+    ```
+  </Step>
+  <Step title="Set your API key">
+    ```bash
+    export DAYTONA_API_KEY=your-api-key
+    ```
+  </Step>
+  <Step title="Create a sandbox">
+    ```bash
+    omnigent sandbox create --provider daytona --server https://your-omnigent-server
+    ```
+  </Step>
+  <Step title="Register the sandbox as a host">
+    ```bash
+    omnigent sandbox connect --provider daytona \
+      --sandbox-id <sandbox_id> \
+      --server https://your-omnigent-server
+    ```
+  </Step>
+</Steps>
+
+## Server-managed sandboxes
+
+To have the server provision sandboxes automatically (one per session), add a `sandbox` block to your server config:
+
+<Tabs>
+  <Tab title="Modal">
+    ```yaml
+    # server_config.yaml
+    sandbox:
+      provider: modal
+    ```
+  </Tab>
+  <Tab title="Daytona">
+    ```yaml
+    # server_config.yaml
+    sandbox:
+      provider: daytona
+    ```
+  </Tab>
+</Tabs>
+
+Restart the server after updating the config. New sessions started from the web UI will automatically be assigned a managed sandbox host.
+
+## Listing and stopping sandboxes
+
+For provider-side sandbox lifecycle management, use the provider's own CLI:
+
+<Tabs>
+  <Tab title="Modal">
+    ```bash
+    # List sandboxes in the Modal dashboard or via the Modal CLI
+    modal sandbox list
+    ```
+  </Tab>
+  <Tab title="Daytona">
+    ```bash
+    # Use the Daytona CLI for sandbox lifecycle operations
+    daytona list
+    ```
+  </Tab>
+</Tabs>
+
+After you're done with a sandbox, terminate it from the provider's CLI to stop incurring costs.
+
+For a full guide to deploying Omnigent on various platforms — including Docker Compose, Render, Fly.io, and Modal — see the [deployment overview](/deployment/overview).

@@ -1,0 +1,100 @@
+---
+title: "Configure Models and Credentials for Omnigent Agents"
+sidebarTitle: "Model Setup"
+description: "Set up API keys, subscriptions, gateways, and Databricks credentials for Claude Code, Codex, Pi, and OpenAI-compatible model providers."
+---
+
+`omnigent setup` is the interactive tool for managing model credentials. It walks you through adding a credential, setting a default, or removing one — organized by agent. Credentials are stored securely and are per-agent, so a Claude default and a Codex default coexist without conflict.
+
+<Tip>
+  On first run, Omnigent picks up model credentials already in your environment
+  (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or a `claude` / `codex` CLI you're
+  already logged into) and offers one as the default.
+</Tip>
+
+## Credential types
+
+Omnigent works with four kinds of credentials:
+
+| Icon | Kind | What it is |
+|---|---|---|
+| 🔑 | **API key** | A first-party vendor key for Anthropic, OpenAI, or similar providers |
+| 🎟️ | **Subscription** | A Claude Pro/Max or ChatGPT plan, used via the official `claude` / `codex` CLIs |
+| 🌐 | **Gateway** | Any OpenAI- or Anthropic-compatible `base_url` and key (OpenRouter, LiteLLM, Ollama, vLLM, Azure) |
+| 🧱 | **Databricks** | A Databricks workspace profile (requires the `databricks` extra) |
+
+## Running setup
+
+```bash
+omnigent setup
+```
+
+The interactive walkthrough lets you:
+
+- Add a new credential (API key, subscription, gateway, or Databricks profile)
+- Set the default credential for each agent
+- Remove a credential
+
+Defaults are per agent — you can have a Claude default and a Codex default simultaneously with no conflict. You can also switch models in the middle of any session with the `/model` chat command.
+
+## Switching models mid-session
+
+Type `/model` in any agent chat to switch the active model without restarting the session. This is also how you unblock a session that has hit the `cost_budget` hard limit — switch to a cheaper model and tool calls are allowed again.
+
+## Gateway providers
+
+When you add a **Gateway** credential, `omnigent setup` asks for a base URL and an API key. The base URL format depends on which agent you point it at:
+
+| Provider | For agent | Base URL | Key |
+|---|---|---|---|
+| **OpenRouter** | Claude Code (`claude-sdk`) | `https://openrouter.ai/api` | `sk-or-…` |
+| **OpenRouter** | Codex / OpenAI Agents | `https://openrouter.ai/api/v1` | `sk-or-…` |
+| **Ollama** (local) | Codex / OpenAI Agents | `http://localhost:11434/v1` | any value |
+| **LiteLLM** | Codex / OpenAI Agents | your LiteLLM base URL | your key |
+| **Azure OpenAI** | Codex / OpenAI Agents | your Azure endpoint | your Azure key |
+
+<Note>
+  For Claude Code, point at OpenRouter's Anthropic-compatible endpoint
+  (`…/api`, **not** `…/api/v1`). For Codex and the OpenAI-agents harness, use
+  the OpenAI-compatible `…/api/v1`.
+</Note>
+
+## Databricks workspace
+
+To use a Databricks workspace as your model provider:
+
+<Steps>
+  <Step title="Install the Databricks extra">
+    ```bash
+    pip install "omnigent[databricks]"
+    # or with uv:
+    uv tool install "omnigent[databricks]"
+    ```
+  </Step>
+  <Step title="Sign in to your Databricks workspace">
+    ```bash
+    databricks auth login
+    ```
+  </Step>
+  <Step title="Declare the auth block in your agent YAML">
+    ```yaml
+    executor:
+      harness: claude-sdk
+      model: databricks-claude-sonnet-4-6
+      auth:
+        type: databricks
+        profile: oss     # your Databricks CLI profile name
+    ```
+  </Step>
+</Steps>
+
+## Environment variables
+
+Omnigent reads standard API key environment variables on first run and offers them as credential defaults:
+
+| Variable | Provider |
+|---|---|
+| `ANTHROPIC_API_KEY` | Anthropic (Claude) |
+| `OPENAI_API_KEY` | OpenAI (GPT, Codex) |
+
+Set either variable in your shell before running `omnigent` and it will be detected automatically. You can also add them explicitly through `omnigent setup` at any time.

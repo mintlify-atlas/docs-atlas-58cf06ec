@@ -1,47 +1,112 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Get Started with Omnigent in Minutes"
+sidebarTitle: "Quickstart"
+description: "Install Omnigent, run your first AI agent session, and open the live web UI — all in under five minutes with a single install script."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+This guide walks you through installing Omnigent, launching your first agent session in the terminal, and opening the live web UI — all from a single command. By the end you'll have a running Claude Code or Codex session, a browser view at `localhost:6767`, and two example multi-agent workflows you can poke at immediately.
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+<Note>
+  `omni` is a short alias for `omnigent`. Both names are installed on your PATH and resolve to the same entry point — use whichever you prefer throughout this guide and beyond.
+</Note>
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="Install Omnigent">
+    The quickest path is the one-line install script. It installs `uv` if it isn't present, installs the `omnigent` package, and offers to install `tmux` and Node.js if they're missing:
 
     ```bash
-    npm install your-package
+    curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh
+    ```
+
+    Prefer to manage the install yourself? Choose any of the alternatives below:
+
+    ```bash
+    # uv (recommended for manual installs)
+    uv tool install omnigent
+
+    # pip
+    pip install "omnigent"
+
+    # Homebrew
+    brew install omnigent-ai/tap/omnigent
+    ```
+
+    After installation, confirm the CLI is on your PATH:
+
+    ```bash
+    omnigent --version
     ```
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+
+  <Step title="Run your first agent">
+    Launch an interactive session. Omnigent picks up any model credentials already in your environment (an `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or a `claude`/`codex` CLI you're already signed into) and offers one as the default:
 
     ```bash
-    your-cli init
+    omnigent          # interactive picker — choose your harness and model
+    omnigent claude   # start directly with Claude Code
+    omnigent codex    # start directly with Codex
     ```
+
+    As soon as the session starts, Omnigent also launches a local web UI at **`http://localhost:6767`**. Open it in a browser to see the same session — messages, sub-agent trees, terminal output, and files — synced in real time. On your local network, any device (including a phone) can reach the session at your machine's LAN address, for example `http://192.168.x.x:6767`.
+
+    <Tip>
+      The macOS desktop app wraps the same web UI in a native window and adds OS notifications and a dock badge. [Download it at omnigent.ai](https://omnigent.ai/download/mac).
+    </Tip>
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+
+  <Step title="Try the example agents: Polly and Debby">
+    Two example agents ship with the repo and make great first sessions. Make sure you've cloned the repository, then run:
 
     ```bash
-    your-cli start
+    omnigent run examples/polly/   # 🐙 multi-agent coding orchestrator
+    omnigent run examples/debby/   # 🟠🔵 dual-head brainstorming partner
     ```
+
+    You can also override the top-level harness without changing the YAML:
+
+    ```bash
+    omnigent run examples/polly/ --harness pi
+    omnigent run examples/debby/ --harness openai-agents
+    ```
+
+    **🐙 Polly** is a multi-agent coding orchestrator who writes no code herself. She plans, delegates work to coding sub-agents (Claude Code, Codex, or Pi) in parallel git worktrees, then routes each diff to a reviewer from a different vendor than the one that wrote it. You merge.
+
+    **🟠🔵 Debby** is a brainstorming partner with two heads — one Claude, one GPT. Every question goes to both heads and the answers are laid out side by side. Type `/debate` and the heads critique each other for a few rounds before converging. Debby requires both an Anthropic and an OpenAI credential; see step 4 to add them.
+  </Step>
+
+  <Step title="Set up model credentials">
+    Run the interactive setup wizard to add credentials, set defaults, or remove a provider:
+
+    ```bash
+    omnigent setup
+    ```
+
+    Omnigent supports four kinds of credentials:
+
+    | | Kind | What it is |
+    |---|---|---|
+    | 🔑 | **API key** | A first-party vendor key for Anthropic, OpenAI, and similar providers |
+    | 🎟️ | **Subscription** | A Claude Pro/Max or ChatGPT plan, via the official `claude` / `codex` CLIs |
+    | 🌐 | **Gateway** | Any OpenAI- or Anthropic-compatible `base_url` and key (OpenRouter, LiteLLM, Ollama, vLLM, Azure) |
+    | 🧱 | **Databricks** | A Databricks workspace profile (requires the `databricks` extra) |
+
+    Defaults are per-agent, so a Claude default and a Codex default coexist. You can also switch models mid-session with the `/model` command.
   </Step>
 </Steps>
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+## What's next?
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Write Your Own Agent" icon="file-code" href="/guides/writing-agents">
+    Define a custom agent in YAML with your own prompt, tools, and sub-agents.
+  </Card>
+  <Card title="Govern Agents with Policies" icon="shield-halved" href="/guides/policies">
+    Add approval gates, spend caps, and tool-call limits to any session.
+  </Card>
+  <Card title="Collaborate with Your Team" icon="users" href="/guides/collaboration">
+    Share live sessions, co-drive, fork conversations, and manage multi-user accounts.
+  </Card>
+  <Card title="Deploy a Server" icon="server" href="/deployment/overview">
+    Run Omnigent on a VPS, Render, Fly.io, or Modal so sessions are reachable from anywhere.
+  </Card>
+</CardGroup>
